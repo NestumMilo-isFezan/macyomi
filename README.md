@@ -105,3 +105,7 @@ Report problems with Suwayomi or FlareSolverr themselves to their repos. Problem
 - [Overview](Docs/OVERVIEW.md): goals and decisions
 - [Architecture](Docs/ARCHITECTURE.md): containers, files and the rules for the app
 - [Checklist](Docs/CHECKLIST.md): progress by phase
+
+## License
+
+MIT: see [LICENSE](LICENSE). Suwayomi (MPL-2.0), FlareSolverr (MIT) and cloudflared (Apache-2.0) are separate projects under their own licenses. Macyomi only runs their Docker images and doesn't include their code.
