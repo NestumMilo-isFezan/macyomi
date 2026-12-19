@@ -4,7 +4,7 @@ Macyomi runs [Suwayomi](https://github.com/Suwayomi/Suwayomi-Server), a manga se
 
 ## Status
 
-**All four phases are done (2026-12-19), at version 0.7.2.** 0.7.2 is a code-review pass: clearer backup errors, the Logs tile, and tunnel-token checks. Only the optional own-domain tunnel is untested, because it needs a domain on Cloudflare. The progress is in [CHECKLIST.md](CHECKLIST.md).
+**All four phases are done (2026-12-19), at version 0.7.3.** 0.7.2 was a code-review pass (backup errors, the Logs tile, tunnel-token checks); 0.7.3 makes sure the tunnel is really gone when Access from Away is off. Only the optional own-domain tunnel is untested, because it needs a domain on Cloudflare. The progress is in [CHECKLIST.md](CHECKLIST.md).
 
 Suwayomi now runs from Docker Compose:
 

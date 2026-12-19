@@ -7,7 +7,7 @@ set -euo pipefail
 
 ROOT="${0:A:h:h}"
 APP="$ROOT/build/Macyomi.app"
-VERSION="0.7.2"
+VERSION="0.7.3"
 
 cd "$ROOT"
 swift build -c release

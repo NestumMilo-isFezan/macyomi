@@ -120,6 +120,15 @@ enum Tunnel {
         return (.connecting, url)
     }
 
+    /// True when either tunnel container runs or is restarting, whatever .env says.
+    static func anyContainerRunning() async -> Bool {
+        for mode in allModes {
+            let state = await Docker.containerState(mode.containerName)
+            if state == "running" || state == "restarting" { return true }
+        }
+        return false
+    }
+
     /// The last https://<words>.trycloudflare.com address in the log. After a
     /// restart of the same container the newest one is the one in use.
     static func quickURL(in logs: String) -> URL? {

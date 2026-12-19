@@ -212,6 +212,18 @@ final class ServerModel {
     // MARK: Access from Away
 
     private func refreshTunnel() async {
+        // The switch is off, but a tunnel container still runs: one whose
+        // removal failed, or one Docker restarted by its restart policy.
+        if !tunnelEnabled, !isBusy, await Tunnel.anyContainerRunning() {
+            do {
+                try await Docker.removeTunnel()
+            } catch {
+                tunnelStatus = .failed("The tunnel is still running and couldn't be stopped: "
+                                       + error.localizedDescription)
+                tunnelQuickURL = nil
+                return
+            }
+        }
         let (status, quickURL) = await Tunnel.status(suwayomiOn: isOn)
         tunnelStatus = status
         tunnelQuickURL = quickURL
@@ -230,12 +242,18 @@ final class ServerModel {
         perform(on ? "Starting the tunnel…" : "Stopping the tunnel…",
                 failure: "Access from Away didn't change") {
             try Paths.installComposeFileIfNeeded()
-            try Tunnel.setEnabled(on)
-            self.tunnelEnabled = on
             if on {
+                try Tunnel.setEnabled(true)
+                self.tunnelEnabled = true
                 if self.isOn { try await Docker.upService(Tunnel.mode.service) }
             } else {
-                try await Docker.removeTunnel()
+                // Remove the container before the switch says Off, so a
+                // failed removal never leaves Suwayomi public behind an Off
+                // switch. With Docker stopped there's nothing to remove now;
+                // refreshTunnel removes a leftover container once Docker runs.
+                if await Docker.isRunning() { try await Docker.removeTunnel() }
+                try Tunnel.setEnabled(false)
+                self.tunnelEnabled = false
             }
         }
     }

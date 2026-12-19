@@ -378,7 +378,7 @@ struct PanelView: View {
         case .waiting: return "Starts when Suwayomi runs"
         case .connecting: return "Connecting…"
         case .connected: return model.tunnelIsQuick ? "On · temporary address" : "On · your own domain"
-        case .failed: return "Not connecting"
+        case .failed: return model.tunnelEnabled ? "Not connecting" : "Off · still running"
         }
     }
 
