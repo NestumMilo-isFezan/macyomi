@@ -2,7 +2,7 @@
 
 Run [Suwayomi](https://github.com/Suwayomi/Suwayomi-Server), a manga server, on your Mac, and control it from the menu bar.
 
-> **Status:** Phase 1 is done: Suwayomi and FlareSolverr run in Docker Compose. Phase 2, the menu bar app, is done. Phase 3 adds updates, backups, RAM use and notifications. See [Docs/CHECKLIST.md](Docs/CHECKLIST.md).
+> **Status:** version 0.7.3. All four phases are done: Docker Compose setup, menu bar app, updates and backups, and access from other devices (Wi-Fi and Cloudflare Tunnel). Only the optional own-domain tunnel is untested. See [Docs/CHECKLIST.md](Docs/CHECKLIST.md).
 
 ## Background
 
@@ -14,23 +14,45 @@ Macyomi is a wrapper around Suwayomi for the Mac. It has:
 
 - **The configuration I need, ready to go:** a Docker Compose setup with Suwayomi and FlareSolverr (for sites behind Cloudflare checks), login turned on, and the data in a normal folder that's easy to find and back up.
 - **A menu bar app** to start, stop, open, update and back up Suwayomi, without the terminal.
-- **Local only:** Suwayomi listens on this Mac only, with no port forwarding.
-
-For now it's for reading manga on the Mac. Reading on other devices over Wi-Fi is planned for later (Phase 4).
+- **No port forwarding:** Suwayomi listens on this Mac only by default. One switch opens it to your Wi-Fi, and another reaches it from anywhere through a Cloudflare Tunnel.
 
 ## What you need
 
-- macOS
+- macOS 14 or later
 - Docker Desktop, with `docker` at `/usr/local/bin/docker`
-- For the menu bar app (Phase 2 and later): Swift 6 (comes with Xcode or the Command Line Tools)
+- Swift 6, from Xcode or the Command Line Tools. The Command Line Tools are enough: the app doesn't use SwiftUI macros such as `@State`, which they can't compile.
 
 ## Build and install the menu bar app
 
 ```bash
+git clone git@github.com:NestumMilo-isFezan/macyomi.git
+cd macyomi
 Scripts/package.sh --install
 ```
 
-This builds `build/Macyomi.app`, signs it ad hoc, replaces `/Applications/Macyomi.app` and opens it. The book icon in the menu bar has a dot: green when Suwayomi is running, amber while it starts, gray when it or Docker Desktop is stopped. Click it for a panel with an on/off switch, the status of Suwayomi, FlareSolverr and Docker Desktop, memory use, and buttons to open Suwayomi, its data folder and its log. **Check for Updates** pulls new images and restarts only if something changed; it also checks once a day. **Back Up Now** stops Suwayomi for a few seconds and saves a dated zip of the library and settings (the 10 newest are kept). You get a notification when either finishes or fails. The app turns on Open at Login the first time it runs.
+This builds `build/Macyomi.app`, signs it ad hoc, replaces `/Applications/Macyomi.app` and opens it. Without `--install` it only builds. The first time it runs, the app writes the Compose files to `~/Library/Application Support/Macyomi` and turns on Open at Login.
+
+## The menu bar panel
+
+The book icon in the menu bar has a dot: green when Suwayomi is running, amber while it starts or the app is busy, gray when it or Docker Desktop is stopped. Click it for a panel with:
+
+- **An on/off switch** for Suwayomi. It opens Docker Desktop first if needed.
+- **Services:** the status and memory use of Suwayomi, FlareSolverr, the tunnel (while it's on) and Docker Desktop.
+- **Wi-Fi Access** and **Access from Away** (see below), with the address, a QR code and copy and open buttons.
+- **Keep Mac Awake:** stops idle sleep, but only while Suwayomi runs. Closing the lid still sleeps the Mac.
+- **Open at Login.**
+- **Check for Updates:** pulls new images and restarts only what changed. It also checks once a day by itself.
+- **Back Up Now:** stops Suwayomi for a few seconds and saves a dated zip of the library and settings. The 10 newest are kept; the folder button shows them in Finder.
+- **Open**, **Data** and **Logs:** Suwayomi in the browser, its data folder, and its log in Console.
+- **Restart** and **Quit Macyomi.** Quitting leaves Suwayomi running.
+
+You get a notification when an update or backup finishes or fails.
+
+## Wi-Fi access
+
+Turn on **Wi-Fi Access** to open Suwayomi to other devices on the same network. The panel shows the Mac's address, such as `192.168.1.20:4567`, with a QR code for your phone. Only the Suwayomi container restarts. Turn it off and Suwayomi is on this Mac only again.
+
+If the macOS firewall is on, it can block your phone. The panel then shows a link to Firewall Settings, where you allow Docker.
 
 ## Run Suwayomi without the app
 
@@ -42,7 +64,7 @@ cp Resources/compose.yaml ~/Library/Application\ Support/Macyomi/compose.yaml
 docker compose -f ~/Library/Application\ Support/Macyomi/compose.yaml up -d
 ```
 
-Then open <http://127.0.0.1:4567> and sign in.
+Then open <http://127.0.0.1:4567> and sign in. Compose also reads `.env` next to `compose.yaml`, which the app writes: `MACYOMI_BIND` (`127.0.0.1` or `0.0.0.0` for Wi-Fi access) and `COMPOSE_PROFILES` (the tunnel). Without it, Suwayomi is on this Mac only and there's no tunnel.
 
 Common commands:
 
@@ -66,6 +88,7 @@ Turn on **Access from Away** in the panel. After a few seconds the panel shows a
 - **Suwayomi's login is the lock.** The connection is HTTPS, but anyone who has the address reaches the login page. Don't post the address anywhere.
 - **It's Cloudflare's free test service**, with no uptime promise and at most 200 requests in flight. That's fine for reading.
 - **It works only while the Mac is awake and Suwayomi runs.** Keep Mac Awake helps.
+- **Off means off.** Turning the switch off removes the tunnel container before the switch shows Off. If a tunnel container still runs while the switch is off, the app removes it, or shows "Off · still running" with the error.
 
 ### Optional: a fixed address on your own domain
 
@@ -85,7 +108,11 @@ The token is kept in `~/Library/Application Support/Macyomi/tunnel-token`, reada
 |---|---|
 | Data (library, settings, downloads) | `~/Library/Application Support/Macyomi/data` |
 | Suwayomi settings | `~/Library/Application Support/Macyomi/data/server.conf` |
+| Suwayomi log | `~/Library/Application Support/Macyomi/data/logs/application.log` |
 | Backups | `~/Library/Application Support/Macyomi/backups` |
+| Compose files | `~/Library/Application Support/Macyomi/compose.yaml` (yours to edit; the app never replaces it) and `compose.tunnel.yaml` (the app's; replaced at each launch) |
+| Switch settings | `~/Library/Application Support/Macyomi/.env` |
+| Own-domain tunnel token | `~/Library/Application Support/Macyomi/tunnel-token` (mode 600, not in backups) |
 | WebUI | <http://127.0.0.1:4567> (this Mac). With Wi-Fi Access on, the panel shows the address and a QR code for other devices. |
 
 ## Support the projects behind Macyomi
@@ -97,6 +124,7 @@ Macyomi is only a wrapper. The real work is done by these open-source projects, 
 | [Suwayomi-Server](https://github.com/Suwayomi/Suwayomi-Server) (MPL-2.0) | The manga server: library, sources, extensions, downloads | Star the repo, report bugs, and join the [Suwayomi Discord](https://discord.gg/DDZdqZWaHA) |
 | [Suwayomi-WebUI](https://github.com/Suwayomi/Suwayomi-WebUI) (MPL-2.0) | The reader and library in the browser at `127.0.0.1:4567` | Star the repo and report bugs |
 | [FlareSolverr](https://github.com/FlareSolverr/FlareSolverr) (MIT) | Gets past Cloudflare checks on some manga sites | Star the repo, report bugs, and donate on the maintainer's [Ko-fi](https://ko-fi.com/ngosang) |
+| [cloudflared](https://github.com/cloudflare/cloudflared) (Apache-2.0) | The tunnel behind Access from Away | Star the repo and report bugs |
 
 Report problems with Suwayomi or FlareSolverr themselves to their repos. Problems with the menu bar app or the Compose setup belong here.
 
