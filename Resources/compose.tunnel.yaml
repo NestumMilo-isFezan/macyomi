@@ -1,0 +1,30 @@
+# Macyomi: Cloudflare Tunnel for access away from home.
+# The app writes this file next to compose.yaml and replaces it on each launch.
+# The "Access from Away" switch turns on one of two profiles in .env
+# (COMPOSE_PROFILES): "quick-tunnel" by default, or "tunnel" once your own
+# domain's token is saved.
+services:
+  # Default: a temporary https://<words>.trycloudflare.com address. No account
+  # or domain; the address changes each time this container starts.
+  cloudflared-quick:
+    image: cloudflare/cloudflared:latest
+    container_name: macyomi-cloudflared-quick
+    restart: unless-stopped
+    profiles: ["quick-tunnel"]
+    command: ["tunnel", "--no-autoupdate", "--url", "http://suwayomi:4567"]
+    depends_on:
+      - suwayomi
+
+  # Your own domain: a fixed hostname set up in the Cloudflare dashboard,
+  # with Cloudflare Access in front. The token is kept in ./tunnel-token
+  # (readable by you only), outside the data folder and backups.
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: macyomi-cloudflared
+    restart: unless-stopped
+    profiles: ["tunnel"]
+    command: ["tunnel", "--no-autoupdate", "run", "--token-file", "/etc/cloudflared/token"]
+    volumes:
+      - ./tunnel-token:/etc/cloudflared/token:ro
+    depends_on:
+      - suwayomi

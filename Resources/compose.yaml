@@ -1,0 +1,26 @@
+# Macyomi: Suwayomi + FlareSolverr.
+# The app writes this file to ~/Library/Application Support/Macyomi/compose.yaml.
+# Data lives in ./data next to this file.
+name: macyomi
+
+services:
+  suwayomi:
+    image: ghcr.io/suwayomi/tachidesk
+    container_name: macyomi-suwayomi
+    restart: unless-stopped
+    ports:
+      # 127.0.0.1 = this Mac only; 0.0.0.0 = the whole network.
+      # The app's "Wi-Fi Access" switch sets MACYOMI_BIND in .env next to this file.
+      - "${MACYOMI_BIND:-127.0.0.1}:4567:4567"
+    volumes:
+      - ./data:/home/suwayomi/.local/share/Tachidesk
+    depends_on:
+      - flaresolverr
+
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    container_name: macyomi-flaresolverr
+    restart: unless-stopped
+    environment:
+      - LOG_LEVEL=info
+    # No published port: Suwayomi reaches it at http://flaresolverr:8191.
