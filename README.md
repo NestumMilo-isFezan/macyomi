@@ -22,7 +22,11 @@ Macyomi is a wrapper around Suwayomi for the Mac. It has:
 - Docker Desktop, with `docker` at `/usr/local/bin/docker`
 - Swift 6, from Xcode or the Command Line Tools. The Command Line Tools are enough: the app doesn't use SwiftUI macros such as `@State`, which they can't compile.
 
-## Build and install the menu bar app
+## Install
+
+Download the DMG from [Releases](https://github.com/NestumMilo-isFezan/macyomi/releases), open it and drag **Macyomi** onto **Applications**. It's for Apple Silicon Macs. The app isn't signed by a registered Apple developer, so macOS stops it the first time. Open **System Settings → Privacy & Security** and click **Open Anyway** next to Macyomi. You only do this once.
+
+## Build from source
 
 ```bash
 git clone git@github.com:NestumMilo-isFezan/macyomi.git
@@ -31,17 +35,6 @@ Scripts/package.sh --install
 ```
 
 This builds `build/Macyomi.app`, signs it ad hoc, replaces `/Applications/Macyomi.app` and opens it. Without `--install` it only builds. The first time it runs, the app writes the Compose files to `~/Library/Application Support/Macyomi` and turns on Open at Login.
-
-### Make a DMG
-
-```bash
-Scripts/package.sh --dmg
-```
-
-This also makes `build/Macyomi-<version>-arm64.dmg`, with the app next to a shortcut to Applications. `--dmg` and `--install` can be used together.
-
-To install from the DMG, open it and drag **Macyomi** onto **Applications**. The build is for Apple Silicon only, and it's signed ad hoc, not by a registered Apple developer. So the first time you open a downloaded copy, macOS stops it. Then open **System Settings → Privacy & Security** and click **Open Anyway** next to Macyomi. This is needed only once.
-
 ## The menu bar panel
 
 The book icon in the menu bar has a dot: green when Suwayomi is running, amber while it starts or the app is busy, gray when it or Docker Desktop is stopped. Click it for a panel with:
