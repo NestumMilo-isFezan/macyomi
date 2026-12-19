@@ -32,6 +32,16 @@ Scripts/package.sh --install
 
 This builds `build/Macyomi.app`, signs it ad hoc, replaces `/Applications/Macyomi.app` and opens it. Without `--install` it only builds. The first time it runs, the app writes the Compose files to `~/Library/Application Support/Macyomi` and turns on Open at Login.
 
+### Make a DMG
+
+```bash
+Scripts/package.sh --dmg
+```
+
+This also makes `build/Macyomi-<version>-arm64.dmg`, with the app next to a shortcut to Applications. `--dmg` and `--install` can be used together.
+
+To install from the DMG, open it and drag **Macyomi** onto **Applications**. The build is for Apple Silicon only, and it's signed ad hoc, not by a registered Apple developer. So the first time you open a downloaded copy, macOS stops it. Then open **System Settings → Privacy & Security** and click **Open Anyway** next to Macyomi. This is needed only once.
+
 ## The menu bar panel
 
 The book icon in the menu bar has a dot: green when Suwayomi is running, amber while it starts or the app is busy, gray when it or Docker Desktop is stopped. Click it for a panel with:

@@ -3,11 +3,23 @@
 #
 #   Scripts/package.sh            → build/Macyomi.app
 #   Scripts/package.sh --install  → also replaces /Applications/Macyomi.app and opens it
+#   Scripts/package.sh --dmg      → also makes build/Macyomi-<version>-<arch>.dmg
+# The options can be combined.
 set -euo pipefail
 
 ROOT="${0:A:h:h}"
 APP="$ROOT/build/Macyomi.app"
 VERSION="0.7.3"
+
+INSTALL=false
+DMG=false
+for arg in "$@"; do
+    case "$arg" in
+        --install) INSTALL=true ;;
+        --dmg) DMG=true ;;
+        *) echo "Unknown option: $arg" >&2; exit 2 ;;
+    esac
+done
 
 cd "$ROOT"
 swift build -c release
@@ -44,7 +56,23 @@ codesign --force --sign - --timestamp=none "$APP"
 codesign --verify "$APP"
 echo "Built $APP"
 
-if [[ "${1:-}" == "--install" ]]; then
+if $DMG; then
+    ARCH="$(lipo -archs "$APP/Contents/MacOS/Macyomi" | tr ' ' '-')"
+    DMG_FILE="$ROOT/build/Macyomi-$VERSION-$ARCH.dmg"
+    STAGE="$(mktemp -d)"
+    chmod 755 "$STAGE"
+    # The window shows the app next to a link to /Applications, to drag onto.
+    cp -R "$APP" "$STAGE/Macyomi.app"
+    ln -s /Applications "$STAGE/Applications"
+    rm -f "$DMG_FILE"
+    hdiutil create -quiet -volname "Macyomi $VERSION" -srcfolder "$STAGE" \
+        -fs HFS+ -format UDZO -ov "$DMG_FILE"
+    rm -rf "$STAGE"
+    hdiutil verify -quiet "$DMG_FILE"
+    echo "Built $DMG_FILE"
+fi
+
+if $INSTALL; then
     pkill -x Macyomi 2>/dev/null && sleep 1 || true
     rm -rf /Applications/Macyomi.app
     cp -R "$APP" /Applications/Macyomi.app
